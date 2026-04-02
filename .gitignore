@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Environment
+.env
+.venv/
+venv/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# ML artifacts
+models/*.onnx
+models/*.pkl
+models/*.joblib
+!models/.gitkeep
+
+# MLflow
+mlruns/
+mlflow.db
+
+# Data (too large for git)
+data/*.csv
+data/*.parquet
+!data/.gitkeep
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# uv
+.uv/
+uv.lock

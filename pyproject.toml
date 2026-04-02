@@ -1,0 +1,88 @@
+[project]
+name = "anc-ai-engine"
+version = "0.1.0"
+description = "ANC Insurance Portal — AI/ML Engine (Fraud Detection, Pricing, OCR)"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [{ name = "ANC Team" }]
+
+dependencies = [
+    # >> API Framework
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.34",
+    "pydantic>=2.10",
+    "pydantic-settings>=2.7",
+
+    # >> ML / Data Science
+    "scikit-learn>=1.6",
+    "xgboost>=2.1",
+    "lightgbm>=4.6",
+    "onnxruntime>=1.20",
+    "polars>=1.20",
+
+    # >> Deep Learning (optional — ติดตั้งเมื่อต้องการ)
+    # "torch>=2.6",
+    # "transformers>=4.48",
+
+    # >> Experiment Tracking
+    "mlflow>=2.20",
+
+    # >> Observability
+    "opentelemetry-api>=1.30",
+    "opentelemetry-sdk>=1.30",
+    "opentelemetry-instrumentation-fastapi>=0.51b0",
+    "prometheus-fastapi-instrumentator>=7.1",
+    "structlog>=24.4",
+
+    # >> Utilities
+    "httpx>=0.28",
+    "python-multipart>=0.0.18",
+    "pillow>=11.1",
+]
+
+[project.optional-dependencies]
+ocr = [
+    "paddleocr>=2.9",
+    "paddlepaddle>=3.0",
+]
+training = [
+    "jupyter>=1.1",
+    "matplotlib>=3.10",
+    "seaborn>=0.13",
+    "shap>=0.46",
+    "optuna>=4.2",
+]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.25",
+    "pytest-cov>=6.0",
+    "ruff>=0.9",
+    "mypy>=1.14",
+    "pre-commit>=4.1",
+    "httpx>=0.28",
+]
+
+[tool.uv]
+dev-dependencies = ["anc-ai-engine[dev,training]"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "UP", "RUF", "B", "SIM", "TCH"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "core", "training"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.backends"

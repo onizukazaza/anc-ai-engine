@@ -1,0 +1,2 @@
+# >> Placeholder — training data goes here (.csv, .parquet)
+# Data files are gitignored. Use DVC for data versioning.

@@ -1,0 +1,2 @@
+# >> Placeholder — trained models go here (.onnx, .pkl)
+# Models are gitignored (too large). Use DVC or MLflow Model Registry for versioning.
