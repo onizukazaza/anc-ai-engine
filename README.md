@@ -1,55 +1,65 @@
-# ANC AI Engine
+<div align="center">
 
-> AI/ML Service สำหรับ ANC Insurance Portal
-> ทำงานร่วมกับ [anc-portal-be-fake](../anc-portal-be-fake/) (Go API) ผ่าน HTTP
+# 🧠 ANC AI Engine
 
----
+**AI/ML Service สำหรับ ANC Insurance Portal**
 
-## สารบัญ
+ทำงานร่วมกับ [anc-portal-be-fake](../anc-portal-be-fake/) (Go API) ผ่าน HTTP
 
-1. [ภาพรวม](#-ภาพรวม)
-2. [Architecture — Modular Monolith](#-architecture--modular-monolith)
-3. [โครงสร้างโปรเจกต์](#-โครงสร้างโปรเจกต์)
-4. [แนวคิดหลัก](#-แนวคิดหลัก)
-5. [AI Modules](#-ai-modules)
-6. [Tech Stack](#-tech-stack)
-7. [Quick Start](#-quick-start)
-8. [API Reference](#-api-reference)
-9. [เพิ่ม Module ใหม่](#-เพิ่ม-module-ใหม่)
-10. [Training Pipeline](#-training-pipeline)
-11. [เชื่อมกับ Go API](#-เชื่อมกับ-go-api)
-12. [Deployment](#-deployment)
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://python.org)
+[![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
+[![ONNX Runtime](https://img.shields.io/badge/ONNX_Runtime-005CED?logo=onnx&logoColor=white)](https://onnxruntime.ai)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+</div>
 
 ---
 
-## 1. ภาพรวม
+## 📑 สารบัญ
 
-ANC AI Engine คือบริการ AI/ML สำหรับ ANC Insurance Portal
+| # | หัวข้อ | คำอธิบาย |
+|:-:|--------|---------|
+| 1 | [ภาพรวม](#1--ภาพรวม) | สถาปัตยกรรมระดับสูง + โหมดทำนาย |
+| 2 | [Architecture](#2--architecture--modular-monolith) | Modular Monolith — ก่อน vs หลัง |
+| 3 | [โครงสร้างโปรเจกต์](#3--โครงสร้างโปรเจกต์) | แผนผัง directory |
+| 4 | [แนวคิดหลัก](#4--แนวคิดหลัก) | ABCEngine, Auto-Discovery, Dual-Mode |
+| 5 | [AI Modules](#5--ai-modules) | Fraud · Pricing · OCR |
+| 6 | [Tech Stack](#6--tech-stack) | เทคโนโลยีที่ใช้ |
+| 7 | [Quick Start](#7--quick-start) | ติดตั้ง + รัน + ทดสอบ |
+| 8 | [API Reference](#8--api-reference) | Health · Fraud · Pricing · OCR |
+| 9 | [เพิ่ม Module ใหม่](#9--เพิ่ม-module-ใหม่) | 3 ขั้นตอน — ไม่ต้องแก้ main.py |
+| 10 | [Training Pipeline](#10--training-pipeline) | EDA → Train → Export .onnx |
+| 11 | [เชื่อมกับ Go API](#11--เชื่อมกับ-go-api) | HTTP adapter pattern |
+| 12 | [Deployment](#12--deployment) | Docker · Compose · ENV |
 
-ออกแบบเป็น **Modular Monolith** — ทุก AI module อยู่ใน 1 service
-แต่แยก boundary ชัดเจน พร้อมแตกเป็น microservice ได้ในอนาคต
+---
+
+## 1. 🔭 ภาพรวม
+
+ANC AI Engine คือบริการ AI/ML สำหรับ **ANC Insurance Portal**  
+ออกแบบเป็น **Modular Monolith** — ทุก AI module อยู่ใน 1 service แต่แยก boundary ชัดเจน พร้อมแตกเป็น microservice ได้ในอนาคต
 
 ```
-Go API (Fiber)                    Python AI (FastAPI)
-port 20000                        port 8000
-┌─────────────────┐  HTTP/JSON   ┌─────────────────────────────┐
-│                 │─────────────▶│  modules/                    │
-│  ml_client.go   │              │    fraud/    → ตรวจจับฉ้อฉล   │
-│                 │◀─────────────│    pricing/  → คำนวณเบี้ย     │
-│                 │              │    ocr/      → อ่านเอกสาร     │
-└─────────────────┘              └─────────────────────────────┘
+Go API (Fiber)                       Python AI (FastAPI)
+port 20000                           port 8000
+┌──────────────────┐   HTTP/JSON    ┌──────────────────────────────┐
+│                  │───────────────▶│  modules/                     │
+│  ml_client.go    │                │    fraud/    → ตรวจจับฉ้อฉล    │
+│                  │◀───────────────│    pricing/  → คำนวณเบี้ย      │
+│                  │                │    ocr/      → อ่านเอกสาร      │
+└──────────────────┘                └──────────────────────────────┘
 ```
 
-**2 โหมดทำนาย** (ทุก module):
+### 🎯 2 โหมดทำนาย (ทุก module)
 
 | โหมด | เมื่อไหร่ | ความแม่นยำ |
-|------|----------|-----------|
-| ONNX model | มีไฟล์ `.onnx` ใน `models/` | สูง (train จากข้อมูลจริง) |
-| Rule/Heuristic | ยังไม่มี model | ใช้งานได้ทันที (fallback) |
+|:-----|:----------|:----------|
+| **ONNX Model** | มีไฟล์ `.onnx` ใน `models/` | ✅ สูง — train จากข้อมูลจริง |
+| **Rule / Heuristic** | ยังไม่มี model | ⚡ ใช้งานได้ทันที (fallback) |
 
 ---
 
-## 2. Architecture — Modular Monolith
+## 2. 🏗 Architecture — Modular Monolith
 
 ### ก่อน vs หลัง
 
@@ -103,19 +113,22 @@ POST /api/v1/fraud/score
 ### ทำไมถึงเลือก Modular Monolith
 
 | เกณฑ์ | Layered (เดิม) | Modular Monolith (ใหม่) | Microservices |
-|-------|---------------|------------------------|---------------|
-| เพิ่ม module ใหม่ | แก้ 4+ files | สร้าง 1 folder | สร้าง 1 service |
-| Deploy | 1 container | 1 container | N containers |
-| ความซับซ้อน | ต่ำ | ต่ำ-กลาง | สูง |
-| Scale แยก module | ไม่ได้ | ไม่ได้ (แต่แยกทีหลังง่าย) | ได้ |
-| Ops cost | ต่ำ | ต่ำ | สูง |
+|:------|:--------------|:-----------------------|:-------------|
+| เพิ่ม module ใหม่ | แก้ 4+ files | ✅ สร้าง 1 folder | สร้าง 1 service |
+| Deploy | 1 container | ✅ 1 container | N containers |
+| ความซับซ้อน | ต่ำ | ✅ ต่ำ-กลาง | สูง |
+| Scale แยก module | ไม่ได้ | แยกทีหลังง่าย | ได้ |
+| Ops cost | ต่ำ | ✅ ต่ำ | สูง |
 
-**Phase 1 (ตอนนี้):** Modular Monolith — ทุก module อยู่ใน 1 service
-**Phase 2 (อนาคต):** แยก module ที่หนัก (OCR, vision) ออกเป็น microservice ได้ง่าย เพราะ boundary ชัดอยู่แล้ว
+> **Phase 1 (ตอนนี้):** Modular Monolith — ทุก module อยู่ใน 1 service  
+> **Phase 2 (อนาคต):** แยก module ที่หนัก (OCR, vision) ออกเป็น microservice ได้ง่าย เพราะ boundary ชัดอยู่แล้ว
 
 ---
 
-## 3. โครงสร้างโปรเจกต์
+## 3. 📁 โครงสร้างโปรเจกต์
+
+<details>
+<summary><strong>📂 กดเพื่อดูแผนผัง directory เต็ม</strong></summary>
 
 ```
 anc-ai-engine/
@@ -166,9 +179,11 @@ anc-ai-engine/
 └── README.md
 ```
 
+</details>
+
 ---
 
-## 4. แนวคิดหลัก
+## 4. 💡 แนวคิดหลัก
 
 ### 4.1 ABCEngine — Contract ที่ทุก Module ต้องทำตาม
 
@@ -210,7 +225,7 @@ engine.predict(request)
     └── response                 response
 ```
 
-Deploy ได้ทันทีโดยไม่ต้องมี trained model — เมื่อ model พร้อม แค่วางไฟล์ `.onnx` ใน `models/` → auto switch
+> 💡 Deploy ได้ทันทีโดยไม่ต้องมี trained model — เมื่อ model พร้อม แค่วางไฟล์ `.onnx` ใน `models/` → auto switch
 
 ### 4.4 Backward Compatibility — Re-export Pattern
 
@@ -226,9 +241,9 @@ Code เดิมและ training scripts ไม่ต้องแก้ไข
 
 ---
 
-## 5. AI Modules
+## 5. 🤖 AI Modules
 
-### Fraud Detection — ตรวจจับการฉ้อฉล
+### 🔍 Fraud Detection — ตรวจจับการฉ้อฉล
 
 | รายการ | รายละเอียด |
 |--------|-----------|
@@ -247,7 +262,7 @@ Code เดิมและ training scripts ไม่ต้องแก้ไข
 | ค่าซ่อมสูงผิดปกติ | claim/repair > 3x | +25 |
 | เกิดเหตุซ้ำที่เดิม | >= 3 ครั้ง | +15 |
 
-### Premium Pricing — คำนวณเบี้ยประกัน
+### 💰 Premium Pricing — คำนวณเบี้ยประกัน
 
 | รายการ | รายละเอียด |
 |--------|-----------|
@@ -264,7 +279,7 @@ Code เดิมและ training scripts ไม่ต้องแก้ไข
 
 Baseline (บาท): type1=18,000 / type2+=12,000 / type2=10,000 / type3+=8,000 / type3=6,000 / cmi=645.21
 
-### Document OCR — อ่านเอกสาร
+### 📄 Document OCR — อ่านเอกสาร
 
 | รายการ | รายละเอียด |
 |--------|-----------|
@@ -289,26 +304,26 @@ uv pip install -e ".[ocr]"
 
 ---
 
-## 6. Tech Stack
+## 6. 🛠 Tech Stack
 
 | หมวด | เทคโนโลยี | เหตุผล |
 |------|----------|--------|
-| Language | Python 3.12 | Ecosystem ML ใหญ่สุด |
-| API Framework | FastAPI | async, auto docs, Pydantic v2 |
-| Package Manager | UV | เร็วกว่า pip 10-100x |
-| Data Processing | Polars | เร็วกว่า Pandas, memory efficient |
-| Classical ML | scikit-learn, XGBoost, LightGBM | มาตรฐานอุตสาหกรรม |
-| Model Serving | ONNX Runtime | vendor-neutral, cross-language |
-| OCR | PaddleOCR | Thai + English, ฟรี, แม่นยำ |
-| Experiment Tracking | MLflow | track ทุก experiment, compare models |
-| Observability | OpenTelemetry + structlog | เข้ากับ Go API stack |
-| Linter | Ruff | เร็วกว่า flake8+black 100x |
-| Testing | pytest | 19 tests (fraud 7 + pricing 7 + ocr 5) |
-| Container | Docker (multi-stage, non-root) | K8s ready |
+| Language | **Python 3.12** | Ecosystem ML ใหญ่สุด |
+| API Framework | **FastAPI** | async, auto docs, Pydantic v2 |
+| Package Manager | **UV** | เร็วกว่า pip 10-100x |
+| Data Processing | **Polars** | เร็วกว่า Pandas, memory efficient |
+| Classical ML | **scikit-learn, XGBoost, LightGBM** | มาตรฐานอุตสาหกรรม |
+| Model Serving | **ONNX Runtime** | vendor-neutral, cross-language |
+| OCR | **PaddleOCR** | Thai + English, ฟรี, แม่นยำ |
+| Experiment Tracking | **MLflow** | track ทุก experiment, compare models |
+| Observability | **OpenTelemetry + structlog** | เข้ากับ Go API stack |
+| Linter | **Ruff** | เร็วกว่า flake8+black 100x |
+| Testing | **pytest** | 19 tests (fraud 7 + pricing 7 + ocr 5) |
+| Container | **Docker** (multi-stage, non-root) | K8s ready |
 
 ---
 
-## 7. Quick Start
+## 7. 🚀 Quick Start
 
 ### ติดตั้ง
 
@@ -328,10 +343,14 @@ uv pip install -e ".[ocr]"
 ```bash
 # Copy .env
 cp .env.example .env
+```
 
+```bash
 # Start server (dev mode — auto reload)
 uv run uvicorn app.main:create_app --factory --reload --port 8000
+```
 
+```bash
 # หรือ Docker
 docker compose up --build
 ```
@@ -341,14 +360,16 @@ docker compose up --build
 ```bash
 # รัน unit test ทั้งหมด (19 tests)
 uv run pytest -v
+```
 
+```bash
 # เช็คสุขภาพ
 curl http://localhost:8000/healthz
 ```
 
 ---
 
-## 8. API Reference
+## 8. 📡 API Reference
 
 ### Health
 
@@ -358,6 +379,9 @@ curl http://localhost:8000/healthz
 | GET | `/ready` | Readiness probe → models loaded? |
 
 ### Fraud
+
+<details>
+<summary><strong>🔍 POST /api/v1/fraud/score</strong></summary>
 
 ```bash
 curl -X POST http://localhost:8000/api/v1/fraud/score \
@@ -388,7 +412,12 @@ Response:
 }
 ```
 
+</details>
+
 ### Pricing
+
+<details>
+<summary><strong>💰 POST /api/v1/pricing/predict</strong></summary>
 
 ```bash
 curl -X POST http://localhost:8000/api/v1/pricing/predict \
@@ -425,7 +454,12 @@ Response:
 }
 ```
 
+</details>
+
 ### OCR
+
+<details>
+<summary><strong>📄 POST /api/v1/ocr/read</strong></summary>
 
 ```bash
 curl -X POST http://localhost:8000/api/v1/ocr/read \
@@ -450,11 +484,13 @@ Response:
 }
 ```
 
+</details>
+
 ---
 
-## 9. เพิ่ม Module ใหม่
+## 9. ➕ เพิ่ม Module ใหม่
 
-เพิ่ม AI module ใหม่ใน 3 ขั้นตอน (ไม่ต้องแก้ main.py):
+เพิ่ม AI module ใหม่ใน **3 ขั้นตอน** (ไม่ต้องแก้ main.py):
 
 ### ขั้นตอนที่ 1 — สร้าง folder
 
@@ -497,9 +533,9 @@ async def detect_damage(req: DamageRequest) -> DamageResponse:
     return engine.predict(req)
 ```
 
-**จบ** — restart server แล้ว module จะ auto-register เป็น `POST /api/v1/damage/detect`
+> ✅ **จบ** — restart server แล้ว module จะ auto-register เป็น `POST /api/v1/damage/detect`
 
-### Module ที่วางแผนไว้
+### 🗺 Roadmap — Module ที่วางแผนไว้
 
 | Module | ใช้ทำอะไร | Model Type |
 |--------|----------|------------|
@@ -510,7 +546,7 @@ async def detect_damage(req: DamageRequest) -> DamageResponse:
 
 ---
 
-## 10. Training Pipeline
+## 10. 🧪 Training Pipeline
 
 ```bash
 # 1. ติดตั้ง training dependencies
@@ -527,11 +563,11 @@ python -m training.train_pricing --data data/premiums.csv --output models/pricin
 mlflow ui  # → http://localhost:5000
 ```
 
-เมื่อได้ไฟล์ `.onnx` → วางใน `models/` → engine จะ auto-switch จาก rules เป็น ONNX
+> 💡 เมื่อได้ไฟล์ `.onnx` → วางใน `models/` → engine จะ auto-switch จาก rules เป็น ONNX
 
 ---
 
-## 11. เชื่อมกับ Go API
+## 11. 🔗 เชื่อมกับ Go API
 
 ```
 ┌─────────────────┐       HTTP/JSON       ┌─────────────────┐
@@ -562,7 +598,7 @@ func (c *MLClient) ScoreFraud(ctx context.Context, claim FraudInput) (FraudResul
 
 ---
 
-## 12. Deployment
+## 12. 🐳 Deployment
 
 ### Docker
 
@@ -588,12 +624,12 @@ ai-engine:
   volumes: ["../../anc-ai-engine/models:/app/models:ro"]
 ```
 
-### Environment Variables
+### ⚙️ Environment Variables
 
-ทุกค่ามี prefix `AI_` → เช่น `AI_DEBUG=true`
+> ทุกค่ามี prefix `AI_` → เช่น `AI_DEBUG=true`
 
 | ค่า | Default | คำอธิบาย |
-|-----|---------|---------|
+|:----|:--------|:-------|
 | `AI_DEBUG` | false | เปิด /docs (Swagger) |
 | `AI_PORT` | 8000 | Server port |
 | `AI_MODEL_DIR` | models | โฟลเดอร์ .onnx |
@@ -605,6 +641,10 @@ ai-engine:
 
 ---
 
-## License
+<div align="center">
 
-MIT
+## 📄 License
+
+MIT © ANC Team
+
+</div>
