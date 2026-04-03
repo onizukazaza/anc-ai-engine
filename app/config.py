@@ -1,41 +1,51 @@
-# >> Settings — loaded from environment variables / .env file.
-# Pydantic Settings v2 pattern: type-safe, validated, auto-loaded.
+# =============================================================================
+# config.py — ค่าตั้งต้นของแอป (อ่านจาก .env อัตโนมัติ)
+# =============================================================================
+#
+# ลำดับการอ่าน:
+#   1. ตัวแปร environment  (เช่น AI_PORT=9000)
+#   2. ไฟล์ .env           (เช่น AI_PORT=8000)
+#   3. ค่า default         (ที่กำหนดไว้ด้านล่าง)
+#
+# ทุกค่ามี prefix "AI_" → ตัวแปร AI_DEBUG=true จะ map เป็น debug=True
+# =============================================================================
 
 from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
-    """Application settings — override via environment variables or .env file."""
+    """ค่าตั้งต้นทั้งหมด — แก้ผ่าน .env หรือ environment variables."""
 
     model_config = {"env_file": ".env", "env_prefix": "AI_"}
 
-    # >> App
+    # ── Step 1: ข้อมูลแอป ────────────────────────────────
     app_name: str = "anc-ai-engine"
     app_version: str = "0.1.0"
-    debug: bool = False
-    log_level: str = "INFO"
+    debug: bool = False                     # True = เปิด /docs (Swagger)
+    log_level: str = "INFO"                 # DEBUG | INFO | WARNING | ERROR
 
-    # >> Server
+    # ── Step 2: Server ───────────────────────────────────
     host: str = "0.0.0.0"
     port: int = 8000
     workers: int = 1
 
-    # >> Model paths
-    model_dir: str = "models"
-    fraud_model: str = "fraud_v1.onnx"
-    pricing_model: str = "pricing_v1.onnx"
+    # ── Step 3: ML Models ────────────────────────────────
+    model_dir: str = "models"               # โฟลเดอร์เก็บไฟล์ .onnx
+    fraud_model: str = "fraud_v1.onnx"      # ชื่อไฟล์ fraud model
+    pricing_model: str = "pricing_v1.onnx"  # ชื่อไฟล์ pricing model
 
-    # >> MLflow (experiment tracking)
+    # ── Step 4: MLflow (ติดตาม experiment) ────────────────
     mlflow_tracking_uri: str = "sqlite:///mlflow.db"
     mlflow_experiment: str = "anc-ai"
 
-    # >> OpenTelemetry
+    # ── Step 5: Observability (ปิดได้) ───────────────────
     otel_enabled: bool = False
     otel_exporter_url: str = "http://localhost:4317"
     otel_service_name: str = "anc-ai-engine"
 
-    # >> CORS (Go API origin)
-    cors_origins: list[str] = ["http://localhost:20000"]
+    # ── Step 6: Security ─────────────────────────────────
+    cors_origins: list[str] = ["http://localhost:20000"]  # Go API origin เท่านั้น
 
 
+# สร้าง instance เดียว — import ได้ทุกที่
 settings = Settings()
