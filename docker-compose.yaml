@@ -1,23 +1,40 @@
-# >> ANC AI Engine — Local development with Docker Compose
-# ใช้ร่วมกับ Go API: docker compose -f docker-compose.yaml up
+# =============================================================================
+# docker-compose.yaml — ANC AI Engine (Local Development)
+# =============================================================================
+#
+# ใช้สำหรับรันบนเครื่องตัวเอง:
+#   docker compose up --build
+#
+# เช็คสถานะ:
+#   curl http://localhost:8000/healthz
+# =============================================================================
 
 services:
   ai-engine:
     build:
-      context: .
+      context: .                        # ใช้ root เป็น build context
       dockerfile: Dockerfile
     container_name: anc-ai-engine
+
+    # เปิดพอร์ต 8000 (เหมือนใน container)
     ports:
       - "8000:8000"
+
+    # mount โฟลเดอร์ models/ แบบ read-only
     volumes:
       - ./models:/app/models:ro
+
+    # ค่า config สำหรับ dev (เปิด debug, ปิด tracing)
     environment:
       - AI_DEBUG=true
       - AI_LOG_LEVEL=DEBUG
       - AI_OTEL_ENABLED=false
+
+    # ตรวจสุขภาพ app ทุก 30 วินาที
     healthcheck:
       test: ["CMD", "python", "-c", "import httpx; httpx.get('http://localhost:8000/healthz').raise_for_status()"]
       interval: 30s
       timeout: 5s
       retries: 3
+
     restart: unless-stopped

@@ -73,7 +73,7 @@ line-length = 120
 select = ["E", "F", "I", "N", "UP", "RUF", "B", "SIM", "TCH"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["app", "core", "training"]
+known-first-party = ["app", "core", "modules", "training"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -83,6 +83,9 @@ asyncio_mode = "auto"
 python_version = "3.12"
 strict = true
 
+[tool.hatch.build.targets.wheel]
+packages = ["app", "core", "modules"]
+
 [build-system]
 requires = ["hatchling"]
-build-backend = "hatchling.backends"
+build-backend = "hatchling.build"
